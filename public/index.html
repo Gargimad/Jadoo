@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jadoo — Companion Dashboard</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --sidebar-bg: #1e1b4b;
+      --sidebar-text: #e0e7ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* --- SIDEBAR LOGS PANEL --- */
+    aside {
+      width: 320px;
+      background-color: var(--sidebar-bg);
+      color: var(--sidebar-text);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+      border-right: 1px solid rgba(255,255,255,0.1);
+    }
+
+    aside h2 {
+      font-size: 1.1rem;
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #a5b4fc;
+    }
+
+    .log-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .log-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .log-item {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.9rem;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .log-item:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateX(4px);
+    }
+
+    .log-item small {
+      display: block;
+      margin-top: 4px;
+      color: #93c5fd;
+      font-size: 0.75rem;
+    }
+
+    /* --- MAIN CONTENT AREA --- */
+    main {
+      flex: 1;
+      padding: 40px;
+      max-width: 700px;
+    }
+
+    header { margin-bottom: 30px; }
+    h1 { color: var(--accent); margin: 0 0 6px 0; }
+    p.subtitle { color: var(--muted); margin: 0; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+      border: 1px solid var(--border);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+    }
+
+    button {
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background-color 0.2s ease;
+    }
+
+    button:hover {
+      background-color: var(--accent-hover);
+    }
+  </style>
+</head>
+<body>
+
+  <aside>
+    <div class="log-section">
+      <h2>📋 Habit History Log</h2>
+      <ul id="sidebarHabitLog" class="log-list">
+        <li class="log-item">Loading habits...</li>
+      </ul>
+    </div>
+
+    <div class="log-section">
+      <h2>📖 Journal Activity Log</h2>
+      <ul id="sidebarJournalLog" class="log-list">
+        <li class="log-item">Loading entries...</li>
+      </ul>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <h1>✨ Jadoo Companion</h1>
+      <p class="subtitle">Track habits and capture reflections.</p>
+    </header>
+
+    <div class="card">
+      <h3>🌱 Add New Habit</h3>
+      <div class="input-group">
+        <input type="text" id="habitInput" placeholder="e.g. 10-minute walk">
+        <button onclick="saveHabit()">Save</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📝 Expressive Journal</h3>
+      <div class="input-group">
+        <input type="text" id="journalInput" placeholder="How are you feeling today?">
+        <button onclick="saveJournal()">Reflect</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const API = '/api';
+
+    async function loadData() {
+      // 1. Fetch Habit Logs
+      const resHabits = await fetch(`${API}/habits`);
+      const habits = await resHabits.json();
+      const habitLog = document.getElementById('sidebarHabitLog');
+      
+      habitLog.innerHTML = habits.length === 0 
+        ? '<li class="log-item">No habits logged yet.</li>'
+        : habits.map(h => `
+            <li class="log-item">
+              <div>${h.title}</div>
+              <small>${new Date(h.created_at || Date.now()).toLocaleDateString()}</small>
+            </li>
+          `).join('');
+
+      // 2. Fetch Journal Logs
+      const resJournal = await fetch(`${API}/journal`);
+      const journal = await resJournal.json();
+      const journalLog = document.getElementById('sidebarJournalLog');
+      
+      journalLog.innerHTML = journal.length === 0 
+        ? '<li class="log-item">No entries logged yet.</li>'
+        : journal.map(j => `
+            <li class="log-item">
+              <div>"${j.text_encrypted}"</div>
+              <small>${j.mood ? 'Mood: ' + j.mood : 'Reflected'} • ${new Date(j.created_at || Date.now()).toLocaleDateString()}</small>
+            </li>
+          `).join('');
+    }
+
+    async function saveHabit() {
+      const input = document.getElementById('habitInput');
+      if (!input.value) return;
+      await fetch(`${API}/habits`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: input.value })
+      });
+      input.value = '';
+      loadData();
+    }
+
+    async function saveJournal() {
+      const input = document.getElementById('journalInput');
+      if (!input.value) return;
+      await fetch(`${API}/journal`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ textEncrypted: input.value, mood: 'thoughtful' })
+      });
+      input.value = '';
+      loadData();
+    }
+
+    loadData();
+  </script>
+
+</body>
+</html>
